@@ -92,8 +92,8 @@ func (*TOTP) Settings(ctx context.Context, q *db.Queries, accountID int64) (temp
 }
 
 func (t *TOTP) Routes(mux *web.Mux) {
-	mux.Handle("GET /account/security/totp", RequireRecent(web.Handle(t.setupForm)))
-	mux.Handle("POST /account/security/totp", RequireRecent(web.Handle(t.setup)))
+	mux.Handle("GET /account/security/totp", t.a.RequireVerified(RequireRecent(web.Handle(t.setupForm))))
+	mux.Handle("POST /account/security/totp", t.a.RequireVerified(RequireRecent(web.Handle(t.setup))))
 	mux.Handle("POST /account/security/totp/delete", RequireRecent(web.Handle(t.remove)))
 }
 

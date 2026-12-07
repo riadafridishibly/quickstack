@@ -16,6 +16,9 @@ import (
 // their pages under it.
 const SecurityPath = "/account/security"
 
+// profilePath is where an account sends itself a new verification link.
+const profilePath = "/account"
+
 // A Factor is a second factor, such as an authenticator app. Each lives in
 // its own file and is added with Auth.AddFactor. Signing in, and confirming
 // it's you, ask for one when the account has any.
@@ -32,7 +35,8 @@ type Factor interface {
 	// Settings renders the factor's section of the security page.
 	Settings(ctx context.Context, q *db.Queries, accountID int64) (templ.Component, error)
 	// Routes adds the pages that set the factor up and remove it. mux is
-	// behind RequireLogin; wrap them in RequireRecent.
+	// behind RequireLogin; wrap them in RequireRecent, and the setup pages
+	// in Auth.RequireVerified too.
 	Routes(mux *web.Mux)
 }
 
@@ -75,24 +79,28 @@ func (a *Auth) SecurityRoutes(mux *web.Mux) {
 }
 
 // SecuritySections renders a section of the security page for each factor,
-// and one for recovery codes once the account has a factor.
-func (a *Auth) SecuritySections(ctx context.Context, accountID int64) ([]templ.Component, error) {
+// and one for recovery codes once the account has a factor. Until u's email
+// is verified, one section asks for that instead of offering to set any up.
+func (a *Auth) SecuritySections(ctx context.Context, u *User) ([]templ.Component, error) {
 	var out []templ.Component
 	on := false
 	for _, f := range a.factors {
-		c, err := f.Settings(ctx, a.q, accountID)
+		c, err := f.Settings(ctx, a.q, u.ID)
 		if err != nil {
 			return nil, err
 		}
 		out = append(out, c)
-		ok, err := f.Enrolled(ctx, a.q, accountID)
+		ok, err := f.Enrolled(ctx, a.q, u.ID)
 		if err != nil {
 			return nil, err
 		}
 		on = on || ok
 	}
+	if !on && !u.EmailVerified && len(a.factors) > 0 {
+		return []templ.Component{verifyFirstSection()}, nil
+	}
 	if on {
-		c, err := a.recovery.Settings(ctx, a.q, accountID)
+		c, err := a.recovery.Settings(ctx, a.q, u.ID)
 		if err != nil {
 			return nil, err
 		}
@@ -101,10 +109,27 @@ func (a *Auth) SecuritySections(ctx context.Context, accountID int64) ([]templ.C
 	return out, nil
 }
 
+// RequireVerified sends a user whose email isn't verified to a page that
+// asks them to verify it. Factor setup pages go behind it: someone who
+// signed up with another person's address could otherwise add a factor that
+// a password reset by the address's owner can't get past.
+func (a *Auth) RequireVerified(next http.Handler) http.Handler {
+	return web.Handle(func(w http.ResponseWriter, r *http.Request) error {
+		if u := From(r.Context()); u == nil || !u.EmailVerified {
+			return web.Render(w, r, http.StatusForbidden, verifyFirstPage(a.Layout))
+		}
+		next.ServeHTTP(w, r)
+		return nil
+	})
+}
+
 // factorAdded records that u set up a factor, signs out u's other sessions,
 // which signed in without it, and tells u by email. It returns new recovery
 // codes, to show once, when u had none left.
 func (a *Auth) factorAdded(ctx context.Context, tx pgx.Tx, u *User, action, notice string) ([]string, error) {
+	if !u.EmailVerified {
+		return nil, web.ErrForbidden
+	}
 	q := db.New(tx)
 	if _, err := q.DeleteOtherSessions(ctx, db.DeleteOtherSessionsParams{AccountID: u.ID, TokenHash: u.tokenHash}); err != nil {
 		return nil, err

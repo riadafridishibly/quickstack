@@ -120,6 +120,20 @@ func TestPasswordReset(t *testing.T) {
 	apptest.Redirect(t, s.Post("/login", nil, login("ana@example.com", "a new password", "/w")), "/w")
 }
 
+// A made-up token is turned away before the password is hashed, and one
+// client can't post many.
+func TestPasswordResetBadToken(t *testing.T) {
+	t.Parallel()
+	s := apptest.New(t)
+	form := url.Values{"token": {"made-up"}, "password": {"a new password"}, "confirm_password": {"a new password"}}
+	w := s.Post("/reset-password", nil, form)
+	apptest.Status(t, w, http.StatusNotFound)
+	for range 40 {
+		w = s.Post("/reset-password", nil, form)
+	}
+	apptest.Status(t, w, http.StatusTooManyRequests)
+}
+
 func TestVerifyEmail(t *testing.T) {
 	t.Parallel()
 	s := apptest.New(t)

@@ -50,6 +50,8 @@ test.describe(() => {
     await page.goto("/signup");
     await signUp(page, "Tia", "tia@example.com", "tia password 1");
     await expect(page).toHaveURL(/\/w$/);
+    await page.goto(await mailLink(page, "tia@example.com", "verify that this address"));
+    await page.getByRole("button", { name: "Verify email" }).click();
 
     await page.goto("/account/security");
     await page.getByRole("link", { name: "Set up" }).click();

@@ -22,6 +22,7 @@ import (
 	"github.com/riadafridishibly/quickstack/internal/auth/authtest"
 	"github.com/riadafridishibly/quickstack/internal/db"
 	"github.com/riadafridishibly/quickstack/internal/media"
+	"github.com/riadafridishibly/quickstack/internal/web"
 )
 
 func pngOf(t *testing.T, w, h int) []byte {
@@ -290,6 +291,11 @@ func TestUploadRejected(t *testing.T) {
 	apptest.Status(t, w, http.StatusUnprocessableEntity)
 	if !strings.Contains(w.Body.String(), "larger than 20 MB") {
 		t.Error("no message for a file that is too large")
+	}
+	// The app's cap on request bodies doesn't apply to uploads.
+	w = upload(s, c, make([]byte, 2*web.MaxBody), "", nil)
+	if !strings.Contains(w.Body.String(), msg) {
+		t.Errorf("an upload over web.MaxBody was refused:\n%.2000s", w.Body)
 	}
 	apptest.Status(t, s.Post("/admin/media", c, url.Values{}), http.StatusUnprocessableEntity)
 

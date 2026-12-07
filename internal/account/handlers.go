@@ -98,7 +98,7 @@ func (h handler) loadSecurity(r *http.Request, v *securityView) error {
 		return err
 	}
 	v.HasPassword = acc.PasswordHash != nil
-	if v.Factors, err = h.auth.SecuritySections(r.Context(), u.ID); err != nil {
+	if v.Factors, err = h.auth.SecuritySections(r.Context(), u); err != nil {
 		return err
 	}
 	v.Sessions, err = h.q.ListSessions(r.Context(), u.ID)

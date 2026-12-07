@@ -113,6 +113,7 @@ How signing in fits together:
 - Recovery codes (`recovery.go`) are part of the core, not a factor added in `app.go`. They count only while the account has another factor, and are shown once, when made.
 - `accounts.password_hash` is NULL for an account that signs in only another way. Sign-up mails a verification link; `User.EmailVerified` says whether the address is proven. A password reset link proves it too.
 - Pages that add or remove a sign-in method, such as setting up an authenticator app, go behind `auth.RequireRecent`, which sends a user who hasn't signed in or confirmed in the last 15 minutes to `/confirm` first. `/confirm` asks for a second factor when the account has one, and the password otherwise. Changing the password asks for the current one instead.
+- Pages that add a factor also go behind `a.RequireVerified`, and `factorAdded` refuses an unverified account: otherwise someone who signs up with another person's address could add a factor that the owner's password reset can't get past.
 
 ## Database access
 

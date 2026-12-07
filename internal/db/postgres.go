@@ -38,6 +38,9 @@ func MigrationsFS() fs.FS {
 	return sub
 }
 
+// Connect connects as the role in url, which must be subject to row-level
+// security: it refuses a superuser or the owner, whose queries would see
+// every workspace's rows.
 func Connect(ctx context.Context, url string) (*pgxpool.Pool, error) {
 	cfg, err := pgxpool.ParseConfig(url)
 	if err != nil {
@@ -46,7 +49,29 @@ func Connect(ctx context.Context, url string) (*pgxpool.Pool, error) {
 	if !strings.Contains(url, "pool_max_conns") {
 		cfg.MaxConns = 25
 	}
-	return open(ctx, cfg)
+	pool, err := open(ctx, cfg)
+	if err != nil {
+		return nil, err
+	}
+	if err := CheckRLS(ctx, pool); err != nil {
+		pool.Close()
+		return nil, err
+	}
+	return pool, nil
+}
+
+// CheckRLS returns an error if pool's role bypasses row-level security.
+func CheckRLS(ctx context.Context, pool *pgxpool.Pool) error {
+	var role string
+	var bypass bool
+	err := pool.QueryRow(ctx, "SELECT rolname, rolsuper OR rolbypassrls FROM pg_roles WHERE rolname = current_user").Scan(&role, &bypass)
+	if err != nil {
+		return fmt.Errorf("check postgres role: %w", err)
+	}
+	if bypass {
+		return fmt.Errorf("postgres role %s bypasses row-level security; connect as %s", role, AppRole)
+	}
+	return nil
 }
 
 // ConnectAs connects with url and switches every connection to role.

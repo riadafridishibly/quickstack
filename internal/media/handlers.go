@@ -143,7 +143,7 @@ type uploaded struct {
 }
 
 func (h handler) upload(w http.ResponseWriter, r *http.Request) error {
-	r.Body = http.MaxBytesReader(w, r.Body, MaxBytes+1<<20)
+	web.AllowBody(w, r, MaxBytes+1<<20)
 	up, err := Check(r)
 	if rej, ok := errors.AsType[*Rejected](err); ok {
 		return h.rejectUpload(w, r, rej.Msg)

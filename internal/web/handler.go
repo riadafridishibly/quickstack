@@ -133,9 +133,18 @@ func WantsNoContent(r *http.Request) bool {
 
 // SafeNext returns next if it is a path on this site, and fallback
 // otherwise, so a ?next= parameter can't send the browser elsewhere.
+//
+// Browsers drop tabs and newlines from a URL and read a backslash as a
+// slash, so "/\t/evil.example" would go to //evil.example: any control
+// character or backslash makes next unsafe.
 func SafeNext(next, fallback string) string {
-	if strings.HasPrefix(next, "/") && !strings.HasPrefix(next, "//") && !strings.ContainsAny(next, "\\\r\n") {
-		return next
+	if !strings.HasPrefix(next, "/") || strings.HasPrefix(next, "//") {
+		return fallback
 	}
-	return fallback
+	for _, c := range next {
+		if c < 0x20 || c == 0x7f || c == '\\' {
+			return fallback
+		}
+	}
+	return next
 }

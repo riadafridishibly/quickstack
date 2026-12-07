@@ -48,3 +48,20 @@ func TestHXTarget(t *testing.T) {
 		}
 	}
 }
+
+func TestSafeNext(t *testing.T) {
+	t.Parallel()
+	for _, next := range []string{"/w", "/w/acme/projects?q=a%2Fb", "/a//b"} {
+		if got := SafeNext(next, "/home"); got != next {
+			t.Errorf("SafeNext(%q) = %q, want it kept", next, got)
+		}
+	}
+	for _, next := range []string{
+		"", "w", "https://evil.example", "//evil.example", "/\\evil.example",
+		"/\t/evil.example", "/\n/evil.example", "/\r/evil.example", "/\x00/x", "/\x7f",
+	} {
+		if got := SafeNext(next, "/home"); got != "/home" {
+			t.Errorf("SafeNext(%q) = %q, want the fallback", next, got)
+		}
+	}
+}
