@@ -120,6 +120,27 @@ func TestPasswordReset(t *testing.T) {
 	apptest.Redirect(t, s.Post("/login", nil, login("ana@example.com", "a new password", "/w")), "/w")
 }
 
+// A made-up token is turned away before the password is hashed, and one
+// client can't post many. A real link still works from that client.
+func TestPasswordResetBadToken(t *testing.T) {
+	t.Parallel()
+	s := apptest.New(t)
+	authtest.SignIn(t, s.Pool, "ana@example.com")
+	s.Post("/forgot-password", nil, url.Values{"email": {"ana@example.com"}})
+	token, _ := url.QueryUnescape(strings.TrimPrefix(s.Link("ana@example.com"), "/reset-password?token="))
+
+	form := url.Values{"token": {"made-up"}, "password": {"a new password"}, "confirm_password": {"a new password"}}
+	w := s.Post("/reset-password", nil, form)
+	apptest.Status(t, w, http.StatusNotFound)
+	for range 40 {
+		w = s.Post("/reset-password", nil, form)
+	}
+	apptest.Status(t, w, http.StatusTooManyRequests)
+
+	form.Set("token", token)
+	apptest.Redirect(t, s.Post("/reset-password", nil, form), "/w")
+}
+
 func TestVerifyEmail(t *testing.T) {
 	t.Parallel()
 	s := apptest.New(t)

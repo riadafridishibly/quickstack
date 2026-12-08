@@ -112,7 +112,7 @@ func (h adminHandler) newPost(w http.ResponseWriter, r *http.Request) error {
 }
 
 func (h adminHandler) create(w http.ResponseWriter, r *http.Request) error {
-	f := postFormFrom(r)
+	f := postFormFrom(w, r)
 	if !f.validate() {
 		return h.renderForm(w, r, editView{Form: f})
 	}
@@ -181,7 +181,7 @@ func (h adminHandler) update(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	f := postFormFrom(r)
+	f := postFormFrom(w, r)
 	ok := f.validate()
 	me := auth.From(r.Context())
 	var old db.Post
@@ -245,7 +245,7 @@ type previewView struct {
 // rendered body and its problems for htmx, the post in the public layout
 // otherwise.
 func (h adminHandler) previewDraft(w http.ResponseWriter, r *http.Request) error {
-	f := postFormFrom(r)
+	f := postFormFrom(w, r)
 	html, problems, pending, err := markdown.Draft(r.Context(), f.Body, h.q.ListAssetsByKeys)
 	if err != nil {
 		return err

@@ -112,6 +112,7 @@ templ forgotSentPage(email string) {
 
 type resetView struct {
 	Token  string
+	Error  string
 	Errors map[string]string
 }
 
@@ -120,6 +121,9 @@ templ resetPage(v resetView) {
 		<div class="mx-auto max-w-sm">
 			<h1 class="mb-6 text-2xl font-semibold tracking-tight">Choose a new password</h1>
 			<form method="post" action={ templ.SafeURL(resetPath) } novalidate class={ web.PaddedCardClass, "space-y-5" }>
+				if v.Error != "" {
+					<p role="alert" class="alert alert-error alert-soft">{ v.Error }</p>
+				}
 				<input type="hidden" name="token" value={ v.Token }/>
 				@web.Field("New password", "password", v.Errors["password"]) {
 					<input type="password" { web.InputAttrs("password", v.Errors["password"])... } autocomplete="new-password" required minlength="10" autofocus class={ web.InputClass }/>
@@ -166,6 +170,24 @@ templ emailVerifiedPage() {
 				<p>Thanks. Your email address is verified.</p>
 				<p><a href={ templ.SafeURL(HomePath) } class={ web.LinkClass }>Continue</a></p>
 			</div>
+		</div>
+	}
+}
+
+templ verifyFirstSection() {
+	<section class={ web.PaddedCardClass }>
+		<h2 class="text-lg font-semibold">Two-step sign-in</h2>
+		<p class="mt-1 text-sm opacity-70">Verify your email before you add a second step to signing in, such as an authenticator app. You can send a new link from your profile.</p>
+		<a href={ templ.SafeURL(profilePath) } class={ web.SecondaryButtonClass, "mt-4" }>Go to profile</a>
+	</section>
+}
+
+templ verifyFirstPage(layout func(string) templ.Component) {
+	@layout("Verify your email first") {
+		@web.PageHeader("Verify your email first")
+		<div class={ web.PaddedCardClass, "max-w-xl space-y-3 text-sm" }>
+			<p>Verify your email before you add a second step to signing in. Open the link we sent when you signed up, or send a new one from your profile.</p>
+			<p><a href={ templ.SafeURL(profilePath) } class={ web.LinkClass }>Go to profile</a></p>
 		</div>
 	}
 }

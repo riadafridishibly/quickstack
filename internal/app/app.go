@@ -151,6 +151,7 @@ func build(cfg Config, pool *pgxpool.Pool) (http.Handler, routes, error) {
 	h = cfg.Site.Middleware(h)
 	h = assets.Middleware(h)
 	h = http.NewCrossOriginProtection().Handler(h)
+	h = web.LimitBody(web.MaxBody)(h)
 	h = web.SecureHeaders(cfg.ViteURL)(h)
 	h = web.Recoverer(h)
 	h = web.Logger(h)

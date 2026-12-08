@@ -94,6 +94,17 @@ func (a *Auth) reset(w http.ResponseWriter, r *http.Request) error {
 	if len(v.Errors) > 0 {
 		return web.Render(w, r, http.StatusUnprocessableEntity, resetPage(v))
 	}
+	// Hashing costs memory and time, so a made-up token stops before it.
+	// Only misses count against the client, so a real link always works.
+	if _, err := a.q.GetPasswordReset(r.Context(), hashToken(v.Token)); errors.Is(err, pgx.ErrNoRows) {
+		if !a.byIP.Allow(web.ClientKey(r)) {
+			v.Error = "Too many attempts. Wait a few minutes and try again."
+			return web.Render(w, r, http.StatusTooManyRequests, resetPage(v))
+		}
+		return web.Render(w, r, http.StatusNotFound, resetExpiredPage())
+	} else if err != nil {
+		return err
+	}
 	hash, err := HashPassword(password)
 	if err != nil {
 		return err

@@ -37,7 +37,7 @@ var (
 func New(t testing.TB) *pgxpool.Pool {
 	t.Helper()
 	ctx := context.Background()
-	admin := adminURL(t)
+	admin := AdminURL(t)
 
 	tpl := migratedTemplate(t, admin)
 	name := "qst_test_" + randHex(8)
@@ -164,7 +164,8 @@ func fingerprint(t testing.TB) string {
 	return hex.EncodeToString(h.Sum(nil))[:12]
 }
 
-func adminURL(t testing.TB) *url.URL {
+// AdminURL is the superuser URL tests connect with to create databases.
+func AdminURL(t testing.TB) *url.URL {
 	t.Helper()
 	raw := os.Getenv(envURL)
 	if raw == "" {

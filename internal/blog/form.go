@@ -10,6 +10,7 @@ import (
 	"github.com/riadafridishibly/quickstack/internal/db"
 	"github.com/riadafridishibly/quickstack/internal/media"
 	"github.com/riadafridishibly/quickstack/internal/slug"
+	"github.com/riadafridishibly/quickstack/internal/web"
 )
 
 const (
@@ -53,7 +54,14 @@ type postForm struct {
 	updatedAt time.Time
 }
 
-func postFormFrom(r *http.Request) postForm { return postFormOfValues(r.PostFormValue) }
+// maxFormBytes lets a body well over maxBodyLen, percent-encoded, reach
+// validation and get its message rather than an empty form.
+const maxFormBytes = 4 << 20
+
+func postFormFrom(w http.ResponseWriter, r *http.Request) postForm {
+	web.AllowBody(w, r, maxFormBytes)
+	return postFormOfValues(r.PostFormValue)
+}
 
 // postFormOfValues reads the form's fields with get.
 func postFormOfValues(get func(name string) string) postForm {

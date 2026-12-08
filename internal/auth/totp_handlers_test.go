@@ -67,6 +67,30 @@ func challenge(t *testing.T, s *apptest.Server, email string) *http.Cookie {
 	return nil
 }
 
+// Adding a factor waits for a verified email, so someone who signed up with
+// another person's address can't lock its owner out.
+func TestTOTPNeedsVerifiedEmail(t *testing.T) {
+	t.Parallel()
+	s := apptest.New(t)
+	w := s.Post("/signup", nil, url.Values{"name": {"Ana"}, "email": {"ana@example.com"}, "password": {"long enough password"}})
+	apptest.Redirect(t, w, "/w")
+	c := apptest.Cookie(t, w)
+
+	if body := s.Get("/account/security", c).Body.String(); !strings.Contains(body, "Verify your email before") || strings.Contains(body, `href="/account/security/totp"`) {
+		t.Errorf("security page before verifying:\n%s", body)
+	}
+	w = s.Get("/account/security/totp", c)
+	apptest.Status(t, w, http.StatusForbidden)
+	if !strings.Contains(w.Body.String(), "Verify your email first") {
+		t.Errorf("setup page before verifying:\n%s", w.Body)
+	}
+	apptest.Status(t, s.Post("/account/security/totp", c, url.Values{"secret": {"x"}, "totp_code": {"000000"}}), http.StatusForbidden)
+
+	token, _ := url.QueryUnescape(strings.TrimPrefix(s.Link("ana@example.com"), "/verify-email?token="))
+	apptest.Redirect(t, s.Post("/verify-email", nil, url.Values{"token": {token}}), "/verify-email?done=1")
+	enableTOTP(t, s, c)
+}
+
 func TestTOTP(t *testing.T) {
 	t.Parallel()
 	s := apptest.New(t)
