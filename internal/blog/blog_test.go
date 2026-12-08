@@ -198,6 +198,8 @@ func TestValidation(t *testing.T) {
 		{"no cover", "There is no image /media/ab12cd34 in Media.", url.Values{"title": {"A"}, "cover": {"/media/ab12cd34"}}},
 		{"svg cover", "This SVG is still being processed.", url.Values{"title": {"A"}, "cover": {"/media/svgk2345"}}},
 		{"svg without card", "This SVG can’t be a cover", url.Values{"title": {"A"}, "cover": {"/media/svgn2345"}}},
+		// Percent-encoded, the body is over web.MaxBody.
+		{"long body", "Use at most 200,000 characters.", url.Values{"title": {"A"}, "body": {strings.Repeat("ü", 300_000)}}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			w := s.Post("/admin/blog", editor, tc.form)
