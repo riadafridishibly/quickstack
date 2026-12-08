@@ -23,13 +23,13 @@ templ sitePage(v pageView) {
 }
 
 // iconStatus shows the chosen icon. While its files are being drawn it
-// asks again every two seconds.
+// asks again every half second.
 templ iconStatus(v pageView) {
 	<div
 		id={ statusTarget }
 		if v.drawing() {
 			hx-get={ adminPath }
-			hx-trigger="every 2s"
+			hx-trigger="every 500ms"
 			hx-swap="outerHTML"
 		}
 		class="mt-5 flex items-center gap-4"

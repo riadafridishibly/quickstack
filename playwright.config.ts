@@ -5,7 +5,7 @@ const port = 8390;
 // `make e2e` builds bin/quickstack and creates a fresh database first.
 export default defineConfig({
   testDir: "e2e",
-  workers: 1,
+  fullyParallel: true,
   forbidOnly: !!process.env.CI,
   use: {
     baseURL: `http://localhost:${port}`,

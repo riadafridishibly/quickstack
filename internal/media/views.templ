@@ -162,13 +162,13 @@ templ assetPage(v assetView) {
 }
 
 // preview is the image, or its status while it isn't ready. While the job
-// runs, htmx asks for it again every two seconds.
+// runs, htmx asks for it again every half second.
 templ preview(a db.Asset) {
 	<section
 		id={ previewTarget }
 		if a.Status == Processing {
 			hx-get={ assetURL(a.Key) }
-			hx-trigger="every 2s"
+			hx-trigger="every 500ms"
 			hx-swap="outerHTML"
 		}
 		class={ web.CardClass, "overflow-hidden" }

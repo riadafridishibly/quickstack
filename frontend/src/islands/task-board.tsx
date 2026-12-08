@@ -1,4 +1,4 @@
-import { useState } from "preact/hooks";
+import { useRef, useState } from "preact/hooks";
 import { defineIsland, readJSON } from "./define";
 
 // The board's data, from newBoardData in internal/projects/tasks.go.
@@ -26,23 +26,29 @@ function TaskBoard({ data }: { data: Data }) {
   const [over, setOver] = useState<string | null>(null);
   const [error, setError] = useState("");
 
+  // Moves are sent one at a time: two in flight at once could reach the
+  // server in the wrong order and leave the task where it was first moved.
+  const saving = useRef(Promise.resolve());
+
   // save sends the move, and puts the board back if the server refuses it.
-  const save = async (next: Column[], id: number, status: string) => {
+  const save = (next: Column[], id: number, status: string) => {
     const before = columns;
     setColumns(next);
     setError("");
     const order = next.find((c) => c.status === status)?.tasks.map((t) => t.id) ?? [];
-    try {
-      const res = await fetch(`${data.moveURL}${id}/move`, {
-        method: "POST",
-        headers: { Prefer: "return=minimal" },
-        body: new URLSearchParams({ status, order: order.join(",") }),
-      });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    } catch {
-      setColumns(before);
-      setError("The task couldn’t be moved. Try again.");
-    }
+    saving.current = saving.current.then(async () => {
+      try {
+        const res = await fetch(`${data.moveURL}${id}/move`, {
+          method: "POST",
+          headers: { Prefer: "return=minimal" },
+          body: new URLSearchParams({ status, order: order.join(",") }),
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      } catch {
+        setColumns(before);
+        setError("The task couldn’t be moved. Try again.");
+      }
+    });
   };
 
   // dropIndex is where in the column a drop at clientY lands: before the
@@ -86,7 +92,7 @@ function TaskBoard({ data }: { data: Data }) {
               if (!drag) return;
               const list = e.currentTarget.querySelector("ul");
               const at = list ? dropIndex(list, e.clientY) : -1;
-              void save(move(columns, drag.id, col.status, at), drag.id, col.status);
+              save(move(columns, drag.id, col.status, at), drag.id, col.status);
               setDrag(null);
             }}
           >
@@ -123,7 +129,7 @@ function TaskBoard({ data }: { data: Data }) {
                           aria-label={`Move “${t.title}” to ${columns[ci - 1]?.label}`}
                           onClick={() => {
                             const to = columns[ci - 1]?.status ?? col.status;
-                            void save(move(columns, t.id, to, -1), t.id, to);
+                            save(move(columns, t.id, to, -1), t.id, to);
                           }}
                         >
                           ←
@@ -136,7 +142,7 @@ function TaskBoard({ data }: { data: Data }) {
                           aria-label={`Move “${t.title}” to ${columns[ci + 1]?.label}`}
                           onClick={() => {
                             const to = columns[ci + 1]?.status ?? col.status;
-                            void save(move(columns, t.id, to, -1), t.id, to);
+                            save(move(columns, t.id, to, -1), t.id, to);
                           }}
                         >
                           →

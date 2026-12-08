@@ -120,7 +120,7 @@ func TestUploadAndProcess(t *testing.T) {
 	if k := jobKinds(t, s); !slices.Equal(k, []string{"media_process"}) {
 		t.Errorf("jobs %v", k)
 	}
-	if b := s.Get("/admin/media/"+a.Key, c).Body.String(); !strings.Contains(b, `hx-trigger="every 2s"`) {
+	if b := s.Get("/admin/media/"+a.Key, c).Body.String(); !strings.Contains(b, `hx-trigger="every `) {
 		t.Error("the page of a processing image doesn't poll")
 	}
 
