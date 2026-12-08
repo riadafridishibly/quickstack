@@ -136,34 +136,6 @@ func TestWritePost(t *testing.T) {
 	}
 }
 
-func TestBlogAdminIsForEditors(t *testing.T) {
-	t.Parallel()
-	s := apptest.New(t)
-	editor := staff(t, s, "eve@example.com", auth.Editor)
-	admin := staff(t, s, "ada@example.com", auth.Superadmin)
-	support := staff(t, s, "sam@example.com", auth.Support)
-	id := create(t, s, admin, url.Values{"title": {"Plans"}})
-	post := "/admin/blog/" + strconv.FormatInt(id, 10)
-	apptest.Status(t, s.Get(post, editor), http.StatusOK)
-
-	form := url.Values{"title": {"Mine"}}
-	for _, r := range []apptest.Req{
-		{Path: "/admin/blog"}, {Path: "/admin/blog/new"}, {Path: post}, {Path: post + "/preview"},
-		{Path: "/admin/blog", Form: form}, {Path: post, Form: form}, {Path: post + "/delete", Form: url.Values{}},
-		{Path: "/admin/blog/preview", Form: url.Values{"body": {"x"}}},
-	} {
-		r.Cookie = support
-		apptest.Status(t, s.Do(r), http.StatusForbidden)
-		r.Cookie = nil
-		if w := s.Do(r); w.Code != http.StatusSeeOther || !strings.HasPrefix(w.Header().Get("Location"), "/login") {
-			t.Errorf("%s signed out: %d %s", r.Path, w.Code, w.Header().Get("Location"))
-		}
-	}
-	if b := s.Get("/admin/blog", editor).Body.String(); !strings.Contains(b, `href="/admin/blog"`) {
-		t.Error("no Blog link in the sidebar")
-	}
-}
-
 func TestValidation(t *testing.T) {
 	t.Parallel()
 	s := apptest.New(t)

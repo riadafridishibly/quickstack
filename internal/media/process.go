@@ -203,8 +203,11 @@ func thumbnail(data []byte, w, h int, crop vips.Interesting, save func(*vips.Ima
 		Crop:          crop,
 		ExportProfile: "srgb",
 		Intent:        vips.IntentRelative,
-		// thumbnail's own FailOn doesn't reach the loader; this does, so a
-		// cut-off file fails instead of coming out half grey.
+		// Both, so a cut-off file fails instead of coming out half grey.
+		// Before libvips 8.19 thumbnail's FailOn doesn't reach the loader
+		// and the option string does; from 8.19 FailOn reaches it and
+		// overrides the option string, and vipsgen always sends FailOn.
+		FailOn:       vips.FailOnError,
 		OptionString: "fail_on=error",
 	})
 	if err != nil {

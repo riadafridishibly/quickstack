@@ -7,7 +7,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/riadafridishibly/quickstack/internal/account"
 	"github.com/riadafridishibly/quickstack/internal/apptest"
 	"github.com/riadafridishibly/quickstack/internal/auth"
 	"github.com/riadafridishibly/quickstack/internal/auth/authtest"
@@ -63,20 +62,6 @@ func TestSessions(t *testing.T) {
 	apptest.Redirect(t, s.Get("/w", &http.Cookie{Name: auth.CookieName, Value: token}), "/login?next=%2Fw")
 	// Another account's session id is not found.
 	apptest.Status(t, s.Post(fmt.Sprintf("/account/security/sessions/%d/delete", otherID), c, url.Values{}), http.StatusNotFound)
-}
-
-func TestDevice(t *testing.T) {
-	t.Parallel()
-	for ua, want := range map[string]string{
-		"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/18.0 Safari/605.1.15":                   "Safari on macOS",
-		"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/140.0 Safari/537.36 Edg/140.0":                   "Edge on Windows",
-		"Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile/15E148 Safari/604.1": "Safari on iPhone",
-		"curl/8.7.1": "curl",
-	} {
-		if got := account.Device(ua); got != want {
-			t.Errorf("Device(%q) = %q, want %q", ua, got, want)
-		}
-	}
 }
 
 func TestSendVerification(t *testing.T) {

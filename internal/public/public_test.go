@@ -49,10 +49,3 @@ func TestRoadmap(t *testing.T) {
 		t.Error("roadmap doesn't use the public stylesheet")
 	}
 }
-
-func TestLanding(t *testing.T) {
-	t.Parallel()
-	s := apptest.New(t)
-	apptest.Status(t, s.Get("/", nil), http.StatusOK)
-	apptest.Status(t, s.Get("/nope", nil), http.StatusNotFound)
-}

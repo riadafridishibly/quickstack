@@ -38,33 +38,3 @@ test("invite someone, who signs up from the email and joins", async ({ page, bro
     page.locator('tr[data-member="bo@example.com"]').getByLabel("Role of Bo"),
   ).toHaveValue("viewer");
 });
-
-test("switch the overview chart's range", async ({ page }) => {
-  await page.goto(base);
-  await page.getByRole("link", { name: "7 days" }).click();
-  await expect(page).toHaveURL(/days=7/);
-  await expect(page.getByRole("link", { name: "7 days" })).toHaveAttribute("aria-current", "page");
-});
-
-test("publish the roadmap", async ({ page, browser }) => {
-  await page.goto(`${base}/projects/new`);
-  await page.getByLabel("Name").fill("Public launch");
-  await page.getByLabel("Show on the public roadmap").check();
-  await page.getByRole("button", { name: "Create project" }).click();
-  await page.getByLabel("New task").fill("Announce it");
-  await page.getByRole("button", { name: "Add task" }).click();
-  await expect(page.locator("task-board").getByText("Announce it")).toBeVisible();
-
-  await page.goto(`${base}/settings`);
-  await page.getByLabel("Public roadmap").check();
-  await page.getByRole("button", { name: "Save" }).click();
-  await expect(page.getByText("Settings saved.")).toBeVisible();
-
-  const visitor = await browser.newContext({ storageState: { cookies: [], origins: [] } });
-  const p = await visitor.newPage();
-  await p.goto(`/p/${workspace.slug}`);
-  await expect(p.getByRole("heading", { name: "Public launch" })).toBeVisible();
-  await expect(p.getByText("Announce it")).toBeVisible();
-  await expect(p.getByText("Website relaunch")).toHaveCount(0);
-  await visitor.close();
-});

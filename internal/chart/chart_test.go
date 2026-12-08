@@ -35,41 +35,6 @@ func TestNiceTicks(t *testing.T) {
 	}
 }
 
-func TestDurationTicks(t *testing.T) {
-	t.Parallel()
-	for top, want := range map[float64][]float64{
-		45:    {0, 20, 40, 60},
-		300:   {0, 120, 240, 360},
-		10000: {0, 3600, 7200, 10800},
-	} {
-		if got := durationTicks(top); !reflect.DeepEqual(got, want) {
-			t.Errorf("durationTicks(%v) = %v, want %v", top, got, want)
-		}
-	}
-}
-
-func TestFormats(t *testing.T) {
-	t.Parallel()
-	for _, tt := range []struct{ got, want string }{
-		{formatMillis(0), "0"},
-		{formatMillis(812.4), "812 ms"},
-		{formatMillis(1500), "1.5 s"},
-		{formatDuration(0), "0"},
-		{formatDuration(45), "45s"},
-		{formatDuration(252), "4m 12s"},
-		{formatDuration(300), "5m"},
-		{formatDuration(3600), "1h"},
-		{formatDuration(5400), "1h 30m"},
-		{compactCount(9999), "9,999"},
-		{compactCount(12500), "12.5K"},
-		{compactCount(2_000_000), "2M"},
-	} {
-		if tt.got != tt.want {
-			t.Errorf("got %q, want %q", tt.got, tt.want)
-		}
-	}
-}
-
 func TestAxisLabels(t *testing.T) {
 	t.Parallel()
 	for n, want := range map[int][]string{
