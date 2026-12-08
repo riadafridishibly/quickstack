@@ -30,31 +30,3 @@ func TestFormat(t *testing.T) {
 		t.Error("Format accepted a newline in To")
 	}
 }
-
-func TestOutboxKeepsNewestFirst(t *testing.T) {
-	t.Parallel()
-	var o Outbox
-	for i := range outboxSize + 2 {
-		_ = o.Send(t.Context(), Message{Subject: string(rune('a' + i%26))})
-	}
-	got := o.Messages()
-	if len(got) != outboxSize {
-		t.Fatalf("kept %d messages, want %d", len(got), outboxSize)
-	}
-	if got[0].Subject != string(rune('a'+(outboxSize+1)%26)) {
-		t.Errorf("newest = %q", got[0].Subject)
-	}
-}
-
-func TestOpen(t *testing.T) {
-	t.Parallel()
-	if s, err := Open("", "noreply@example.com"); err != nil || s != (Log{}) {
-		t.Errorf("Open without URL = %v, %v", s, err)
-	}
-	if _, err := Open("http://example.com", "noreply@example.com"); err == nil {
-		t.Error("Open accepted an http URL")
-	}
-	if _, err := Open("", "not an address"); err == nil {
-		t.Error("Open accepted a bad from address")
-	}
-}

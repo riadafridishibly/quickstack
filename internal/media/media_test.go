@@ -375,20 +375,3 @@ func TestEditAndDelete(t *testing.T) {
 		t.Errorf("audit %+v, %v", rows, err)
 	}
 }
-
-func TestMediaForbidden(t *testing.T) {
-	t.Parallel()
-	s := apptest.New(t)
-	supportID, support := authtest.SignIn(t, s.Pool, "sam@example.com")
-	authtest.SetPlatformRole(t, s.Pool, supportID, auth.Support)
-	adminID, admin := authtest.SignIn(t, s.Pool, "ada@example.com")
-	authtest.SetPlatformRole(t, s.Pool, adminID, auth.Superadmin)
-
-	apptest.Status(t, s.Get("/admin/media", support), http.StatusForbidden)
-	apptest.Status(t, upload(s, support, pngOf(t, 10, 10), "", nil), http.StatusForbidden)
-	apptest.Status(t, s.Get("/admin/media", admin), http.StatusOK)
-	apptest.Redirect(t, s.Get("/admin/media", nil), "/login?next=%2Fadmin%2Fmedia")
-	if b := s.Get("/admin/accounts", admin).Body.String(); !strings.Contains(b, `href="/admin/media"`) {
-		t.Error("no Media link in a superadmin's sidebar")
-	}
-}

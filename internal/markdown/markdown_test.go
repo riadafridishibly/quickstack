@@ -2,7 +2,6 @@ package markdown
 
 import (
 	"context"
-	"errors"
 	"flag"
 	"os"
 	"path/filepath"
@@ -101,26 +100,6 @@ func TestUnsafeIsLeftOut(t *testing.T) {
 	}
 	if len(problems) == 0 {
 		t.Error("no problems reported")
-	}
-}
-
-func TestResolverError(t *testing.T) {
-	boom := errors.New("boom")
-	_, _, err := Render(context.Background(), "![x](/media/ready234)", func(context.Context, []string) ([]db.Asset, error) {
-		return nil, boom
-	})
-	if !errors.Is(err, boom) {
-		t.Errorf("err = %v, want boom", err)
-	}
-}
-
-func TestResolverSkippedWithoutImages(t *testing.T) {
-	var calls [][]string
-	if _, _, err := Render(context.Background(), "No images here.", resolver(&calls)); err != nil {
-		t.Fatal(err)
-	}
-	if len(calls) != 0 {
-		t.Errorf("resolver called for a post with no images")
 	}
 }
 

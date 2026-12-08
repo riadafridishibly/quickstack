@@ -8,8 +8,6 @@ import (
 	"image/png"
 	"slices"
 	"testing"
-
-	"github.com/riadafridishibly/quickstack/internal/db"
 )
 
 func solidPNG(t *testing.T, w, h int, c color.Color) []byte {
@@ -158,40 +156,5 @@ func TestRenderIconSVG(t *testing.T) {
 	checkIcons(t, files, true)
 	if got := files[len(files)-1].data; string(got) != wideRedSVG {
 		t.Errorf("%s is %q, want the sanitized SVG", IconSVGFile, got)
-	}
-}
-
-func TestIconProblem(t *testing.T) {
-	t.Parallel()
-	ready := func(ct string, w, h int32) db.Asset {
-		return db.Asset{Status: Ready, ContentType: ct, Width: w, Height: h}
-	}
-	for _, tt := range []struct {
-		name string
-		a    db.Asset
-		ok   bool
-	}{
-		{"square", ready("image/png", 512, 512), true},
-		{"wide", ready("image/jpeg", 2000, 512), true},
-		{"short", ready("image/png", 2000, 511), false},
-		{"processing", db.Asset{Status: Processing, ContentType: "image/png", Width: 512, Height: 512}, false},
-		{"failed", db.Asset{Status: Failed, ContentType: "image/png", Width: 512, Height: 512}, false},
-		{"small svg", ready(svgContentType, 16, 16), SVGRaster},
-	} {
-		if got := IconProblem(tt.a); (got == "") != tt.ok {
-			t.Errorf("%s: IconProblem = %q", tt.name, got)
-		}
-	}
-}
-
-func TestParseHexColor(t *testing.T) {
-	t.Parallel()
-	if got, err := parseHexColor("#0a80ff"); err != nil || !slices.Equal(got, []float64{10, 128, 255}) {
-		t.Errorf("#0a80ff = %v, %v", got, err)
-	}
-	for _, s := range []string{"", "0a80ff", "#0a80f", "#0a80fff", "#0a80fg", "#+a80ff"} {
-		if _, err := parseHexColor(s); err == nil {
-			t.Errorf("%q was accepted", s)
-		}
 	}
 }

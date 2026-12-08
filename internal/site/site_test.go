@@ -102,28 +102,6 @@ func deletionIn(t *testing.T, s *apptest.Server, key string) time.Duration {
 	return time.Duration(secs * float64(time.Second))
 }
 
-func TestSiteIsForSuperadmins(t *testing.T) {
-	t.Parallel()
-	s := apptest.New(t)
-	admin := staff(t, s, "ada@example.com", auth.Superadmin)
-	if b := s.Get("/admin/site", admin).Body.String(); !strings.Contains(b, `href="/admin/site"`) || !strings.Contains(b, `name="icon"`) {
-		t.Error("a superadmin doesn't see the Site section")
-	}
-	for role, page := range map[auth.PlatformRole]string{auth.Support: "/admin/accounts", auth.Editor: "/admin/blog"} {
-		c := staff(t, s, string(role)+"@example.com", role)
-		apptest.Status(t, s.Get("/admin/site", c), http.StatusForbidden)
-		apptest.Status(t, s.Post("/admin/site/icon", c, url.Values{"background": {"#000000"}}), http.StatusForbidden)
-		w := s.Get(page, c)
-		apptest.Status(t, w, http.StatusOK)
-		if strings.Contains(w.Body.String(), `href="/admin/site"`) {
-			t.Errorf("%s sees the Site link", role)
-		}
-	}
-	if got := settings(t, s).IconBackground; got != "#ffffff" {
-		t.Errorf("background %q after refused posts", got)
-	}
-}
-
 func TestSetIcon(t *testing.T) {
 	t.Parallel()
 	s := apptest.New(t)

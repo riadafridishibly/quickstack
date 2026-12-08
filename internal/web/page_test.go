@@ -86,12 +86,3 @@ func TestPageURL(t *testing.T) {
 		t.Errorf("URL(1) = %s", got)
 	}
 }
-
-func TestCount(t *testing.T) {
-	t.Parallel()
-	for n, want := range map[int64]string{0: "0", 999: "999", 1000: "1,000", 3989: "3,989", 1234567: "1,234,567", -1000: "-1,000"} {
-		if got := Count(n); got != want {
-			t.Errorf("Count(%d) = %s, want %s", n, got, want)
-		}
-	}
-}

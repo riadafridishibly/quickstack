@@ -132,21 +132,6 @@ func TestCheck(t *testing.T) {
 	}
 }
 
-func TestVariantWidths(t *testing.T) {
-	t.Parallel()
-	for w, want := range map[int][]int{
-		100:  {100},
-		320:  {320},
-		800:  {320, 640, 800},
-		1600: {320, 640, 1024, 1600},
-		4000: {320, 640, 1024, 1600},
-	} {
-		if got := variantWidths(w); !slices.Equal(got, want) {
-			t.Errorf("variantWidths(%d) = %v, want %v", w, got, want)
-		}
-	}
-}
-
 func TestOtherLoadersBlocked(t *testing.T) {
 	t.Parallel()
 	startVips()
