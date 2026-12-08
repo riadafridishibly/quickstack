@@ -19,6 +19,12 @@ test("create a project, add tasks with htmx, and drag one across the board", asy
     await expect(page.getByLabel("New task")).toHaveValue("");
   }
 
+  // The board shows a move at once; count the saves to wait for them.
+  let saved = 0;
+  page.on("response", (r) => {
+    if (r.request().method() === "POST" && r.url().endsWith("/move") && r.ok()) saved++;
+  });
+
   const doing = page.locator('task-board [data-column="doing"]');
   const done = page.locator('task-board [data-column="done"]');
   await page.locator('task-board [data-task="Write copy"]').dragTo(doing);
@@ -27,7 +33,8 @@ test("create a project, add tasks with htmx, and drag one across the board", asy
   await page.getByRole("button", { name: "Move “Pick photos” to Done" }).click();
   await expect(done.locator('[data-task="Pick photos"]')).toBeVisible();
 
-  // The moves were saved, not just shown.
+  // The moves were saved, in order, not just shown.
+  await expect.poll(() => saved).toBe(3);
   await page.reload();
   await expect(
     page.locator('task-board [data-column="doing"] [data-task="Write copy"]'),

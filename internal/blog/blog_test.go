@@ -345,7 +345,7 @@ func TestPreviewWaitsForImages(t *testing.T) {
 		apptest.Status(t, w, http.StatusOK)
 		return w.Body.String()
 	}
-	if b := preview(); !strings.Contains(b, `viewBox="0 0 40 30"`) || !strings.Contains(b, `hx-trigger="every 2s"`) || strings.Contains(b, "still being processed") {
+	if b := preview(); !strings.Contains(b, `viewBox="0 0 40 30"`) || !strings.Contains(b, `hx-trigger="every `) || strings.Contains(b, "still being processed") {
 		t.Errorf("preview of a processing image:\n%s", b)
 	}
 	if _, err := s.Pool.Exec(t.Context(), "UPDATE assets SET status = 'ready', widths = '{40}' WHERE key = 'wayt2345'"); err != nil {

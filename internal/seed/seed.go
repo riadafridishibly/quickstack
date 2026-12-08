@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"math/rand/v2"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -264,6 +265,7 @@ func seedBlog(ctx context.Context, pool *pgxpool.Pool, store blob.Store, editorI
 		return err
 	}
 	var urls []string
+	var assets []int64
 	for _, im := range images {
 		data, err := files.ReadFile("testdata/" + im.Name + ".jpg")
 		if err != nil {
@@ -285,10 +287,23 @@ func seedBlog(ctx context.Context, pool *pgxpool.Pool, store blob.Store, editorI
 			media.Discard(ctx, store, a)
 			return fmt.Errorf("image %s: %w", im.Name, err)
 		}
-		if err := media.Process(ctx, pool, store, a.ID); err != nil {
-			return fmt.Errorf("image %s: %w", im.Name, err)
-		}
+		assets = append(assets, a.ID)
 		urls = append(urls, "image:"+im.Name, media.URL(a.Key))
+	}
+	// Encoding the WebP variants is most of a seed's time, and each image is
+	// independent of the others.
+	var wg sync.WaitGroup
+	errs := make([]error, len(assets))
+	for i, id := range assets {
+		wg.Go(func() {
+			if err := media.Process(ctx, pool, store, id); err != nil {
+				errs[i] = fmt.Errorf("image %s: %w", images[i].Name, err)
+			}
+		})
+	}
+	wg.Wait()
+	if err := errors.Join(errs...); err != nil {
+		return err
 	}
 	log("images", "count", len(images))
 

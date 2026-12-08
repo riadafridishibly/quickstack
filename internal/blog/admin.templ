@@ -248,12 +248,12 @@ templ bodyEditor(f postForm, message string) {
 }
 
 // previewPane is the rendered body, with the parts that were left out.
-// While an image is processing it asks again every two seconds.
+// While an image is processing it asks again every half second.
 templ previewPane(v previewView) {
 	<div
 		if v.Pending {
 			hx-post={ previewPath }
-			hx-trigger="every 2s"
+			hx-trigger="every 500ms"
 			hx-target={ "#" + previewTarget }
 			hx-swap="innerHTML"
 		}

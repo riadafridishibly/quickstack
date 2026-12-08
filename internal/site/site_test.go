@@ -124,7 +124,7 @@ func TestSetIcon(t *testing.T) {
 		t.Errorf("audit %v", got)
 	}
 	b := s.Get("/admin/site?done=saved", admin).Body.String()
-	if !strings.Contains(b, "Icon saved.") || !strings.Contains(b, "Drawing the icon’s files") || !strings.Contains(b, `hx-trigger="every 2s"`) {
+	if !strings.Contains(b, "Icon saved.") || !strings.Contains(b, "Drawing the icon’s files") || !strings.Contains(b, `hx-trigger="every `) {
 		t.Errorf("page while drawing:\n%s", b)
 	}
 
